@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="description" content="Play a modern Snake Game in your browser on Mac, Windows, iPhone, and Android. Includes 5 speeds, wall wraparound, timed bonus food, and local high score saving." />
+  <meta name="apple-mobile-web-app-title" content="Snake" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b1120'/%3E%3Crect x='10' y='24' width='34' height='16' rx='8' fill='%2322c55e'/%3E%3Ccircle cx='44' cy='32' r='10' fill='%234ade80'/%3E%3Ccircle cx='47' cy='29' r='2' fill='%23052e16'/%3E%3Ccircle cx='47' cy='35' r='2' fill='%23052e16'/%3E%3Ccircle cx='18' cy='16' r='6' fill='%23f43f5e'/%3E%3C/svg%3E" />
+  <title>Snake Game</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <div class="title-group">
+        <h1>Snake</h1>
+        <span id="speedBadge" class="speed-badge" aria-live="polite">Normal</span>
+      </div>
+
+      <div class="scoreboard" aria-label="Game scores">
+        <div class="score-card">
+          <span class="score-label">Score</span>
+          <span id="score" class="score-value">0</span>
+        </div>
+        <div class="score-card score-card--best">
+          <span class="score-label">Best</span>
+          <span id="highScore" class="score-value">0</span>
+        </div>
+      </div>
+    </header>
+
+    <section class="board-wrapper" aria-label="Snake game board">
+      <canvas
+        id="gameCanvas"
+        width="480"
+        height="480"
+        role="img"
+        aria-label="Snake game playing field"
+      ></canvas>
+
+      <div id="bonusHud" class="bonus-hud is-hidden" aria-live="polite">
+        <div class="bonus-hud-row">
+          <span class="bonus-dot-icon" aria-hidden="true"></span>
+          <span class="bonus-hud-label">Bonus +3</span>
+          <span id="bonusTimerText" class="bonus-timer-text">7.0s</span>
+        </div>
+        <div class="bonus-progress-track" aria-hidden="true">
+          <div id="bonusProgressBar" class="bonus-progress-bar"></div>
+        </div>
+      </div>
+
+      <div id="overlay" class="overlay" role="status" aria-live="polite">
+        <div class="overlay-card">
+          <p id="overlayEyebrow" class="overlay-eyebrow">Ready to play</p>
+          <h2 id="overlayTitle" class="overlay-title">Press Start</h2>
+          <p id="overlayMessage" class="overlay-message">
+            Use arrow keys, WASD, swipe, or the buttons below.
+          </p>
+          <p id="bestNotice" class="best-notice" hidden>New High Score!</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="controls" role="group" aria-label="Game controls">
+      <button id="startBtn" class="btn btn--primary" type="button">Start</button>
+      <button id="pauseBtn" class="btn btn--secondary" type="button" disabled>Pause</button>
+      <button id="restartBtn" class="btn btn--secondary" type="button">Restart</button>
+    </div>
+
+    <section class="speed-panel" aria-label="Speed controls">
+      <div class="speed-row">
+        <button
+          id="speedDownBtn"
+          class="speed-step-btn"
+          type="button"
+          aria-label="Decrease speed"
+        >
+          <span aria-hidden="true">&minus;</span>
+        </button>
+
+        <div class="speed-readout" aria-live="polite">
+          <span class="speed-caption">Speed</span>
+          <span id="speedLabel" class="speed-current">Normal</span>
+          <span id="speedStepText" class="speed-count">3 / 5</span>
+        </div>
+
+        <button
+          id="speedUpBtn"
+          class="speed-step-btn"
+          type="button"
+          aria-label="Increase speed"
+        >
+          <span aria-hidden="true">+</span>
+        </button>
+      </div>
+
+      <div class="speed-levels" role="group" aria-label="Choose speed level">
+        <button
+          class="speed-level-btn"
+          type="button"
+          data-speed-index="0"
+          aria-label="Very Slow speed"
+          aria-pressed="false"
+        >
+          1
+        </button>
+        <button
+          class="speed-level-btn"
+          type="button"
+          data-speed-index="1"
+          aria-label="Slow speed"
+          aria-pressed="false"
+        >
+          2
+        </button>
+        <button
+          class="speed-level-btn is-active"
+          type="button"
+          data-speed-index="2"
+          aria-label="Normal speed"
+          aria-pressed="true"
+        >
+          3
+        </button>
+        <button
+          class="speed-level-btn"
+          type="button"
+          data-speed-index="3"
+          aria-label="Fast speed"
+          aria-pressed="false"
+        >
+          4
+        </button>
+        <button
+          class="speed-level-btn"
+          type="button"
+          data-speed-index="4"
+          aria-label="Very Fast speed"
+          aria-pressed="false"
+        >
+          5
+        </button>
+      </div>
+    </section>
+
+    <div class="touch-controls" role="group" aria-label="Direction controls">
+      <div class="touch-row">
+        <button
+          class="dpad-btn"
+          type="button"
+          data-direction="up"
+          aria-label="Move up"
+        >
+          <span aria-hidden="true">&#9650;</span>
+        </button>
+      </div>
+      <div class="touch-row">
+        <button
+          class="dpad-btn"
+          type="button"
+          data-direction="left"
+          aria-label="Move left"
+        >
+          <span aria-hidden="true">&#9664;</span>
+        </button>
+        <button
+          class="dpad-btn"
+          type="button"
+          data-direction="down"
+          aria-label="Move down"
+        >
+          <span aria-hidden="true">&#9660;</span>
+        </button>
+        <button
+          class="dpad-btn"
+          type="button"
+          data-direction="right"
+          aria-label="Move right"
+        >
+          <span aria-hidden="true">&#9654;</span>
+        </button>
+      </div>
+    </div>
+
+    <p class="hint">
+      Arrow keys or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> to move &middot;
+      <kbd>Space</kbd> to pause
+    </p>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
